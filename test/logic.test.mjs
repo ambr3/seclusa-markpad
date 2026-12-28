@@ -891,3 +891,17 @@ test("second launch opens several relative files and literal file URI characters
   assert.ok(opened[0].includes(JSON.stringify(join(here, "..", "README.md"))));
   assert.ok(opened[1].includes(JSON.stringify(join(here, "..", "package.json"))));
 });
+
+test("bundled Electron version is recorded for builds and security alerts", () => {
+  const root = join(here, "..");
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  const lock = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8"));
+  const electron = pkg.devDependencies.electron;
+  assert.match(electron, /^\d+\.\d+\.\d+$/);
+  assert.match(pkg.electronLinuxSha256, /^[0-9a-f]{64}$/);
+  assert.equal(lock.version, pkg.version);
+  assert.equal(lock.packages[""].version, pkg.version);
+  assert.equal(lock.packages[""].devDependencies.electron, electron);
+  assert.equal(lock.packages["node_modules/electron"].version, electron);
+  assert.ok(readFileSync(join(root, "README.md"), "utf8").includes(`bundles Electron ${electron}`));
+});

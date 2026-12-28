@@ -44,7 +44,7 @@ node --test test/*.test.mjs
 ```
 
 The downloadable AppImage is built with the developer's local packaging script,
-which bundles Electron 45.6.1. Ready-to-use downloads are on the
+which bundles Electron 45.8.2. Ready-to-use downloads are on the
 [Releases](https://github.com/ambr3/seclusa-markpad/releases) page.
 
 ## Licence

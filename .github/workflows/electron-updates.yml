@@ -1,0 +1,85 @@
+name: Check Electron updates
+
+on:
+  schedule:
+    - cron: "0 8 * * 1"
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/electron-updates.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: electron-updates
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check bundled Electron
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, re, subprocess
+
+          repo = os.environ["REPO"]
+          title = "Electron update available for MarkPad"
+
+          def api(path, method="GET", data=None):
+              args = ["gh", "api", "--method", method, path]
+              if data is not None:
+                  args += ["--input", "-"]
+              result = subprocess.run(
+                  args, input=json.dumps(data) if data is not None else None,
+                  text=True, stdout=subprocess.PIPE, check=True,
+              )
+              return json.loads(result.stdout)
+
+          def version(value):
+              if not re.fullmatch(r"\d+\.\d+\.\d+", value):
+                  raise SystemExit("Invalid Electron version: " + value)
+              return tuple(map(int, value.split(".")))
+
+          content = api(f"repos/{repo}/contents/package.json?ref=main")
+          pkg = json.loads(base64.b64decode(content["content"]))
+          current = pkg["devDependencies"]["electron"]
+          latest_release = api("repos/electron/electron/releases/latest")
+          latest = latest_release["tag_name"].removeprefix("v")
+
+          issues = []
+          page = 1
+          while True:
+              batch = api(f"repos/{repo}/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100&page={page}")
+              issues.extend(i for i in batch if "pull_request" not in i and i.get("title") == title)
+              if len(batch) < 100:
+                  break
+              page += 1
+
+          if version(latest) > version(current):
+              body = (
+                  f"MarkPad currently bundles Electron **{current}**.\n\n"
+                  f"The latest stable version is **[{latest}](https://github.com/electron/electron/releases/tag/v{latest})**.\n\n"
+                  "The next MarkPad release will update Electron and rebuild the AppImage. "
+                  f"Check [Electron security advisories](https://github.com/electron/electron/security/advisories) "
+                  "for security fixes."
+              )
+              if issues:
+                  if issues[0].get("body") != body:
+                      api(f"repos/{repo}/issues/{issues[0]['number']}", "PATCH", {"body": body})
+              else:
+                  api(f"repos/{repo}/issues", "POST", {"title": title, "body": body})
+          else:
+              for issue in issues:
+                  api(f"repos/{repo}/issues/{issue['number']}", "PATCH", {"state": "closed"})
+          print(f"MarkPad Electron: {current}; latest stable Electron: {latest}")
+          PY

@@ -67,6 +67,7 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) app.quit();
 
 let mainWindow = null;
+let desktopReady = false;
 const openQueue = [];
 let delivering = false;
 let retryDelivery = false;
@@ -329,6 +330,9 @@ function buildWindow() {
 
   const win = mainWindow;
   configureContents(win.webContents);
+  win.once("ready-to-show", () => {
+    if (!win.isDestroyed()) win.show();
+  });
   win.webContents.on("did-finish-load", () => {
     if (delivering) retryDelivery = true;
     else deliverPending();
@@ -475,6 +479,7 @@ app.whenReady().then(() => {
   }
   openFromArgv(process.argv);
   buildWindow();
+  desktopReady = true;
 
   app.on("activate", () => {
     try {
@@ -490,9 +495,13 @@ app.whenReady().then(() => {
 
 app.on("second-instance", (_event, argv, workingDirectory) => {
   try {
-    if (mainWindow && mainWindow.isMinimized()) mainWindow.restore();
+    if (desktopReady && (!mainWindow || mainWindow.isDestroyed())) buildWindow();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+    }
     openFromArgv(argv, workingDirectory);
-    if (mainWindow) mainWindow.focus();
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.focus();
   } catch (err) {
     showRendererError("Could not open that file.");
   }

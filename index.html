@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Seclusa MarkPad — a private, offline desktop text, code and Markdown editor with local idea-to-Markdown tightening.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'; upgrade-insecure-requests">
+  <title>Seclusa MarkPad</title>
+  <script src="static/js/theme-boot.js"></script>
+  <link rel="stylesheet" href="static/css/app.css">
+  <link rel="icon" href="static/logo.svg" type="image/svg+xml">
+</head>
+<body>
+
+<header class="topbar">
+  <button type="button" id="btnFiles" class="btn btn-icon" aria-label="Open files" aria-expanded="false" aria-controls="fileDrawer">Files <span id="fileCount" class="count">1</span></button>
+  <div class="brand">
+    <img src="static/logo.svg" alt="" width="28" height="28">
+    <span>Seclusa MarkPad</span>
+  </div>
+  <input type="text" id="docTitle" class="doc-title" value="Untitled" maxlength="160" aria-label="Document title" spellcheck="false">
+  <div class="seg mode-seg" role="tablist" aria-label="Editor mode">
+    <button type="button" role="tab" data-mode="markdown" aria-selected="true">Markup</button>
+    <button type="button" role="tab" data-mode="code" aria-selected="false">Code</button>
+    <button type="button" role="tab" data-mode="plain" aria-selected="false">Plain</button>
+  </div>
+  <div class="top-actions">
+    <button type="button" id="btnIdeas" class="btn btn-accent">Ideas → MD</button>
+  </div>
+</header>
+
+<div class="subbar">
+  <div class="subbar-group">
+    <label class="lang-wrap hidden" id="langWrap">
+      <span>Language</span>
+      <select id="langSelect" aria-label="Code language">
+        <option value="javascript">JavaScript</option>
+        <option value="html">HTML</option>
+        <option value="css">CSS</option>
+        <option value="json">JSON</option>
+        <option value="python">Python</option>
+        <option value="bash">Bash / Shell</option>
+        <option value="markdown">Markdown</option>
+        <option value="plain">Plain text</option>
+      </select>
+    </label>
+    <span class="hint" id="modeHint">Markdown with live preview · local only</span>
+  </div>
+  <div class="subbar-group">
+    <button type="button" id="btnPane" class="btn btn-sm">Preview</button>
+    <label class="font-label" for="fontSize">Size</label>
+    <input type="range" id="fontSize" min="12" max="20" value="14" aria-label="Editor font size">
+  </div>
+</div>
+
+<main class="workspace" id="workspace">
+  <section class="editor-pane" aria-label="Editor">
+    <div class="editor-scroll" id="editorScroll">
+      <div class="gutter" id="gutter" aria-hidden="true"></div>
+      <div class="editor-stack" id="editorStack">
+        <pre class="highlight" id="highlight" aria-hidden="true"><code id="highlightCode"></code></pre>
+        <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Document editor"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side-pane" id="sidePane" aria-label="Side panel">
+    <div class="side-head">
+      <div class="tabs" role="tablist" aria-label="Side panel view">
+        <button type="button" role="tab" id="tabPreview" data-pane="preview" aria-selected="true">Preview</button>
+        <button type="button" role="tab" id="tabIdeas" data-pane="ideas" aria-selected="false">Ideas → MD</button>
+      </div>
+      <button type="button" id="btnClosePane" class="btn btn-icon" aria-label="Close panel">×</button>
+    </div>
+
+    <div class="side-body" id="previewBody">
+      <div class="markdown-body" id="preview"></div>
+    </div>
+
+    <div class="side-body hidden" id="ideasBody">
+      <p class="ideas-intro">Paste or write rough ideas in the editor, then convert them to compact Markdown for an AI to read. Local rules only — nothing is sent anywhere.</p>
+      <div class="ideas-controls">
+        <div class="seg seg-sm" role="group" aria-label="Conversion mode">
+          <button type="button" id="btnTighten" data-convert="tighten" aria-pressed="true">Tighten</button>
+          <button type="button" id="btnOutline" data-convert="outline" aria-pressed="false">Outline</button>
+        </div>
+        <button type="button" id="btnConvert" class="btn btn-accent">Convert</button>
+      </div>
+      <p class="ideas-hint" id="convertHint">Tighten cleans filler and formats your notes while keeping your voice.</p>
+      <div class="stats" id="ideasStats" aria-live="polite"></div>
+      <div class="result-box">
+        <div class="result-label">Markdown output</div>
+        <pre class="result-pre" id="ideasOutput"></pre>
+      </div>
+      <div class="ideas-actions">
+        <button type="button" id="btnApply" class="btn btn-accent" disabled>Apply to editor</button>
+        <button type="button" id="btnCopyMd" class="btn" disabled>Copy .md</button>
+        <button type="button" id="btnDownloadMd" class="btn" disabled>Download .md</button>
+        <button type="button" id="btnUndo" class="btn" disabled>Undo</button>
+      </div>
+      <p class="ideas-footnote">Token counts are local estimates (≈4 characters per token), not an exact model count.</p>
+    </div>
+  </aside>
+</main>
+
+<footer class="statusbar">
+  <div class="status-left">
+    <span id="saveDot" class="dot" aria-hidden="true"></span>
+    <span id="saveState">Saved locally</span>
+    <span class="sep">|</span>
+    <span id="fileTypeBadge" class="file-type" title="Opened file type" aria-label="Opened file type">MD</span>
+    <span class="sep">|</span>
+    <span id="statusMode">Markup</span>
+  </div>
+  <div class="status-right">
+    <span id="statLines">0 lines</span>
+    <span id="statWords">0 words</span>
+    <span id="statChars">0 chars</span>
+    <span id="statTokens">~0 tokens</span>
+  </div>
+</footer>
+
+<div class="drawer-backdrop hidden" id="fileDrawerBackdrop"></div>
+<aside class="file-drawer hidden" id="fileDrawer" aria-label="Open files">
+  <div class="drawer-head">
+    <h2>Open files</h2>
+    <button type="button" id="btnCloseDrawer" class="btn btn-icon" aria-label="Close file list">×</button>
+  </div>
+  <ul class="file-list" id="fileList"></ul>
+  <p class="drawer-foot">Up to 50 files are saved automatically on this device until you close them with ×.</p>
+</aside>
+
+<div class="modal-backdrop hidden" id="aboutBackdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" id="aboutDialog">
+    <div class="modal-head">
+      <img src="static/logo.svg" alt="" width="40" height="40">
+      <div class="modal-title-wrap">
+        <h2 id="aboutTitle">Seclusa MarkPad</h2>
+        <p class="modal-sub">Version 0.1.1 · private, offline, local only</p>
+      </div>
+      <button type="button" id="btnCloseAbout" class="btn btn-icon" aria-label="Close About">×</button>
+    </div>
+    <p class="about-body">A clean text, code and Markdown editor with a local
+      Ideas → MD converter that cuts rough notes down for AI. No accounts, no
+      tracking, no network calls. Your documents stay on this device.</p>
+    <div class="about-types">
+      <h3>What you can open</h3>
+      <p><strong>Any plain-text file</strong>, whatever its extension — or no
+        extension at all (e.g. <code>README</code>, <code>LICENSE</code>). Common
+        types: <code>.md</code>, <code>.markdown</code>, <code>.mdown</code>,
+        <code>.mkd</code>, <code>.txt</code>, <code>.text</code>, <code>.log</code>,
+        <code>.csv</code>, <code>.tsv</code>, <code>.json</code>, <code>.jsonl</code>,
+        <code>.xml</code>, <code>.html</code>, <code>.htm</code>, <code>.css</code>,
+        <code>.js</code>, <code>.mjs</code>, <code>.cjs</code>, <code>.jsx</code>,
+        <code>.ts</code>, <code>.py</code>, <code>.sh</code>, <code>.bash</code>,
+        <code>.sql</code>, <code>.yaml</code>, <code>.yml</code>, <code>.toml</code>,
+        <code>.ini</code>, <code>.diff</code>, <code>.patch</code>, <code>.tex</code>,
+        <code>.ics</code>, <code>.vcf</code>. UTF-8 and Windows-1252, up to 2 MB.</p>
+      <p><strong>Document text (text only):</strong> <code>.docx</code>,
+        <code>.dotx</code>, <code>.docm</code>, <code>.odt</code>, <code>.ott</code>,
+        <code>.rtf</code>, <code>.doc</code> and <code>.pdf</code>. Use
+        right-click → Open With → Seclusa MarkPad for these. Formatting, tables,
+        images and scanned (image-only) PDF text are not preserved — only the
+        readable text is extracted and opened for editing.</p>
+      <p class="about-types-foot">The file type badge in the status bar shows
+        what you are editing. File, Edit, View and Help options live in the
+        window's menu bar; shortcuts: <code>Ctrl/Cmd+N</code> new,
+        <code>Ctrl/Cmd+O</code> open, <code>Ctrl/Cmd+S</code> save a copy,
+        <code>Ctrl/Cmd+K</code> Ideas → MD, <code>Ctrl/Cmd+Shift+C</code> copy.</p>
+    </div>
+    <p class="about-links">
+      <a href="https://github.com/ambr3" target="_blank" rel="noopener noreferrer">github.com/ambr3</a>
+      <a href="https://ambr3.github.io/site/" target="_blank" rel="noopener noreferrer">ambr3.github.io/site/</a>
+    </p>
+    <div class="about-license">
+      <strong>GPL-3.0-only</strong> · Copyright (C) 2026 ambr3.
+      <p>This program is free software: you can redistribute it and/or modify it
+      under the terms of the GNU General Public License as published by the Free
+      Software Foundation, version 3 only. This program is distributed in the hope
+      that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+      warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.</p>
+      <details id="licenseDetails">
+        <summary>Read the full GNU General Public License v3</summary>
+        <pre class="license-text" id="licenseText"></pre>
+      </details>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="static/js/store.js"></script>
+<script src="static/js/tighten.js"></script>
+<script src="static/js/highlight.js"></script>
+<script src="static/js/license.js"></script>
+<script src="static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "seclusa-markpad",
+  "productName": "Seclusa MarkPad",
+  "version": "0.1.1",
+  "description": "Private, offline text, code and Markdown editor with local idea-to-Markdown tightening.",
+  "main": "main.js",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "mimeType": "text/plain;text/markdown;text/x-markdown;text/x-log;text/csv;text/tab-separated-values;text/x-diff;text/x-ini;text/x-yaml;application/yaml;application/toml;application/json;application/jsonl;application/xml;text/xml;text/html;application/xhtml+xml;text/css;application/javascript;text/javascript;application/typescript;text/x-python;application/x-shellscript;application/sql;text/x-tex;application/x-tex;text/calendar;text/vcard;application/rtf;text/rtf;application/msword;application/x-msword;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.ms-word.document.macroEnabled.12;application/vnd.oasis.opendocument.text;application/vnd.oasis.opendocument.text-template;application/pdf;application/x-perl;application/x-ruby;application/x-java-source;text/x-c;text/x-c++;application/x-php;",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.mjs"
+  }
+}

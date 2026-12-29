@@ -334,11 +334,11 @@ test("desktop shell accepts file paths from the file manager and single-instance
   );
   const opened = fileFromArgv(["/app/markpad", "--flag", join(here, "..", "README.md"), "--"]);
   assert.equal(opened.name, "README.md");
-  assert.match(opened.text, /^# Seclusa MarkPad/m);
+  assert.match(opened.text, /Seclusa MarkPad<\/h1>/);
   const uri = "file://" + encodeURI(join(here, "..", "README.md"));
   const fromUri = fileFromArgv(["/app/markpad", uri]);
   assert.equal(fromUri.name, "README.md");
-  assert.match(fromUri.text, /^# Seclusa MarkPad/m);
+  assert.match(fromUri.text, /Seclusa MarkPad<\/h1>/);
   const spacedUri = "file://" + encodeURI(join(here, "..", "README.md")).replace(/ /g, "%20");
   assert.equal(fileFromArgv(["/app/markpad", spacedUri]).name, "README.md");
   const fs = nodeRequire("node:fs");
@@ -360,7 +360,7 @@ test("desktop shell accepts file paths from the file manager and single-instance
     "/app/markpad", join(here, "..", "missing.md"), uri
   ]);
   assert.equal(fallback.name, "README.md");
-  assert.match(fallback.text, /^# Seclusa MarkPad/m);
+  assert.match(fallback.text, /Seclusa MarkPad<\/h1>/);
 });
 
 test("AppImage desktop entry declares file types and passes file arguments", () => {
